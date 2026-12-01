@@ -8,26 +8,39 @@ public class EnemyAI : MonoBehaviour
     [Header("Player")]
     public Transform player;
 
-    [Header("Enemy Settings")]
+    [Header("Detection")]
     public float detectionRange = 10f;
     public float fieldOfView = 120f;
-    public float chaseSpeed = 4f;
     public float attackDistance = 1.5f;
     public float loseSightTime = 3f;
 
+    [Header("Movement")]
+    public float chaseSpeed = 4f;
+    public float patrolSpeed = 1.5f;
+
+    [Header("Patrolling")]
+    public float patrolRadius = 12f;
+    public float patrolWaitTime = 2f;
+
     private NavMeshAgent agent;
+
     private bool isChasing = false;
     private float lastSeenTime;
+    private float patrolTimer = 0f;
 
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
-        agent.speed = chaseSpeed;
+
+        if (agent.isOnNavMesh)
+        {
+            agent.speed = patrolSpeed;
+        }
     }
 
     void Update()
     {
-        // Stop enemy if game is paused or finished
+        // Stop when the game is paused or finished
         if (GameManager.Instance != null)
         {
             if (GameManager.Instance.IsPlaying == false)
@@ -46,7 +59,7 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        // Check whether the monster can see Fred
+        // Check if the monster can see Fred
         bool canSeePlayer = CanSeePlayer();
 
         if (canSeePlayer == true)
@@ -59,52 +72,121 @@ public class EnemyAI : MonoBehaviour
             isChasing = true;
             lastSeenTime = Time.time;
 
+            agent.speed = chaseSpeed;
             agent.isStopped = false;
 
-            // Follow Fred
+            // Chase Fred
             agent.SetDestination(player.position);
+
+            // Attack when close enough
+            float distance = Vector3.Distance(
+                transform.position,
+                player.position
+            );
+
+            if (distance <= attackDistance)
+            {
+                Debug.Log("Monster caught Fred!");
+
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.LoseGame();
+                }
+            }
+
+            return;
         }
 
+        // Monster has lost sight of Fred
         if (isChasing == true)
         {
-            // Stop chasing after losing sight
-            if (Time.time - lastSeenTime > loseSightTime)
+            if (Time.time - lastSeenTime < loseSightTime)
             {
-                isChasing = false;
-                agent.isStopped = true;
-                agent.ResetPath();
-
-                Debug.Log("Monster lost Fred!");
-            }
-            else
-            {
+                // Keep moving toward the last seen position
                 agent.isStopped = false;
+                return;
+            }
 
-                float distance = Vector3.Distance(
-                    transform.position,
-                    player.position
-                );
+            // Give up chasing
+            isChasing = false;
+            agent.ResetPath();
+            patrolTimer = 0f;
 
-                // Attack Fred when close enough
-                if (distance <= attackDistance &&
-                    canSeePlayer == true)
-                {
-                    Debug.Log("Monster caught Fred!");
+            Debug.Log("Monster lost Fred! Returning to patrol.");
+        }
 
-                    if (GameManager.Instance != null)
-                    {
-                        GameManager.Instance.LoseGame();
-                    }
-                }
+        // Walk around when not chasing
+        Patrol();
+    }
+
+    void Patrol()
+    {
+        agent.speed = patrolSpeed;
+        agent.isStopped = false;
+
+        // Wait while Unity calculates a path
+        if (agent.pathPending == true)
+        {
+            return;
+        }
+
+        // Check if the monster reached its destination
+        if (agent.hasPath == false ||
+            agent.remainingDistance <= agent.stoppingDistance + 0.3f)
+        {
+            patrolTimer += Time.deltaTime;
+
+            // Wait before walking somewhere else
+            if (patrolTimer >= patrolWaitTime)
+            {
+                FindRandomPatrolPoint();
+                patrolTimer = 0f;
             }
         }
         else
         {
-            agent.isStopped = true;
+            patrolTimer = 0f;
         }
     }
 
-    bool CanSeePlayer() 
+    void FindRandomPatrolPoint()
+    {
+        // Try finding a random reachable location
+        for (int i = 0; i < 10; i++)
+        {
+            Vector3 randomDirection =
+                Random.insideUnitSphere * patrolRadius;
+
+            randomDirection.y = 0f;
+
+            Vector3 randomPosition =
+                transform.position + randomDirection;
+
+            NavMeshHit hit;
+
+            // Find the nearest walkable point
+            if (NavMesh.SamplePosition(
+                randomPosition,
+                out hit,
+                2f,
+                NavMesh.AllAreas))
+            {
+                NavMeshPath path = new NavMeshPath();
+
+                // Check if the monster can reach it
+                if (agent.CalculatePath(hit.position, path))
+                {
+                    if (path.status == NavMeshPathStatus.PathComplete)
+                    {
+                        agent.SetDestination(hit.position);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    bool CanSeePlayer()
     {
         Vector3 direction =
             player.position - transform.position;
@@ -116,7 +198,7 @@ public class EnemyAI : MonoBehaviour
             return false;
         }
 
-
+        // Check if Fred is in front of the monster
         float angle = Vector3.Angle(
             transform.forward,
             direction
@@ -130,7 +212,7 @@ public class EnemyAI : MonoBehaviour
             }
         }
 
-        
+        // Check if a wall blocks the view
         Vector3 monsterEyes =
             transform.position + Vector3.up * 1.5f;
 
