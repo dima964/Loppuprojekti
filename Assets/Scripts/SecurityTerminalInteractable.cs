@@ -1,5 +1,6 @@
-using UnityEngine;
+using System.Diagnostics;
 using TMPro;
+using UnityEngine;
 
 public class SecurityTerminalInteractable : Interactable
 {
@@ -49,7 +50,7 @@ public class SecurityTerminalInteractable : Interactable
 
         if (collectedCards < requiredCards)
         {
-            Debug.Log("Missing access cards!");
+            UnityEngine.Debug.Log("Missing access cards!");
             return;
         }
 
