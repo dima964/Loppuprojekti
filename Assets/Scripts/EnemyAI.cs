@@ -28,6 +28,9 @@ public class EnemyAI : MonoBehaviour
     private float lastSeenTime;
     private float patrolTimer = 0f;
 
+    [Header("Monster Sounds")]
+    public AudioSource monsterAudio;
+    public AudioClip detectionScream;
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -67,6 +70,11 @@ public class EnemyAI : MonoBehaviour
             if (isChasing == false)
             {
                 Debug.Log("Monster spotted Fred!");
+
+                if (monsterAudio != null && detectionScream != null)
+                {
+                    monsterAudio.PlayOneShot(detectionScream);
+                }
             }
 
             isChasing = true;
