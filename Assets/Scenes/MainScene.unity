@@ -37095,7 +37095,7 @@ MonoBehaviour:
   - {fileID: 222198501}
   playerControls:
   - {fileID: 1343468572}
-  sequenceLength: 3
+  sequenceLength: 6
   previewSeconds: 4
 --- !u!65 &1026723759
 BoxCollider:
