@@ -21,6 +21,9 @@ public class GameManager : MonoBehaviour
     [Header("Pause Menu")]
     public GameObject pauseMenu;
 
+    [Header("Game Over Menu")]
+    public GameObject gameOverMenu;
+
     public bool IsPlaying => currentState == GameState.Playing;
 
     void Awake()
@@ -40,6 +43,11 @@ public class GameManager : MonoBehaviour
     {
         LockCursor();
         Debug.Log("Game Started");
+
+        if (gameOverMenu != null)
+        {
+            gameOverMenu.SetActive(false);
+        }
     }
 
     void Update()
@@ -131,17 +139,29 @@ public class GameManager : MonoBehaviour
         Debug.Log("YOU WIN!");
     }
 
+
     public void LoseGame()
     {
-        if (!IsPlaying)
+        if (IsPlaying == false)
+        {
             return;
+        }
 
+        // Change the game state
         currentState = GameState.Lost;
 
+        // Stop gameplay and unlock cursor
         EndGame();
+
+        // Show the Game Over screen
+        if (gameOverMenu != null)
+        {
+            gameOverMenu.SetActive(true);
+        }
 
         Debug.Log("GAME OVER!");
     }
+
 
     void EndGame()
     {
