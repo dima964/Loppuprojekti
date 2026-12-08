@@ -1,13 +1,26 @@
-
+using System.Diagnostics;
 using UnityEngine;
 
 public class RadioInteractable : Interactable
 {
+    [SerializeField] private RadioTuningMinigame tuningMinigame;
+
     public override void Interact()
     {
-        base.Interact();
+        QuestManager quests = QuestManager.Instance;
 
-        Debug.Log("Radio activated!");
-        Debug.Log("Fred receives his work instructions.");
+        if (quests == null)
+        {
+            UnityEngine.Debug.LogError("QuestManager not found!");
+            return;
+        }
+
+        if (quests.IsQuestActive(2) && tuningMinigame != null)
+        {
+            tuningMinigame.Open();
+            return;
+        }
+
+        quests.ReceiveQuestFromRadio();
     }
 }
