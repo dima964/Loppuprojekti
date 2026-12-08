@@ -18,6 +18,9 @@ public class GameManager : MonoBehaviour
     [Header("Game State")]
     public GameState currentState = GameState.Playing;
 
+    [Header("Pause Menu")]
+    public GameObject pauseMenu;
+
     public bool IsPlaying => currentState == GameState.Playing;
 
     void Awake()
@@ -76,6 +79,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+
     public void TogglePause()
     {
         if (currentState == GameState.Playing)
@@ -83,19 +87,36 @@ public class GameManager : MonoBehaviour
             currentState = GameState.Paused;
             Time.timeScale = 0f;
 
-            UnlockCursor();
+            // Show pause menu
+            if (pauseMenu != null)
+            {
+                pauseMenu.SetActive(true);
+            }
 
-            Debug.Log("Game Paused");
+            // Unlock mouse
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
         else if (currentState == GameState.Paused)
         {
             currentState = GameState.Playing;
             Time.timeScale = 1f;
 
-            LockCursor();
+            // Hide pause menu
+            if (pauseMenu != null)
+            {
+                pauseMenu.SetActive(false);
+            }
 
-            Debug.Log("Game Resumed");
+            // Lock mouse again
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
+    }
+    public void ReturnToMainMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
     }
 
     public void WinGame()
