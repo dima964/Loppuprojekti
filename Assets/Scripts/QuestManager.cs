@@ -30,7 +30,7 @@ public class QuestManager : MonoBehaviour
         "Find and collect the keys",
         "Repair the radio signal",
         "Investigate the suspicious transmission",
-        "Complete the final assignment"
+        "Activate the evacuation terminal, then leave through the maintenance exit."
     };
 
     [Header("Ending")]
@@ -47,7 +47,7 @@ public class QuestManager : MonoBehaviour
 
     public bool AllQuestsFinished => state == QuestState.Finished;
 
-    // Compatibility with the existing generator minigame.
+    
     public bool GeneratorQuestStarted =>
         currentDay > 1 ||
         (currentDay == 1 && state != QuestState.WaitingForRadio);
@@ -77,7 +77,7 @@ public class QuestManager : MonoBehaviour
         UpdateUI();
     }
 
-    // Compatibility with older radio scripts.
+    
     public void StartGeneratorQuest()
     {
         ReceiveQuestFromRadio();
@@ -112,8 +112,7 @@ public class QuestManager : MonoBehaviour
                 break;
 
             case QuestState.Finished:
-                ShowPopup("All five assignments are complete.");
-                break;
+                return;
         }
     }
 
@@ -123,13 +122,13 @@ public class QuestManager : MonoBehaviour
                questIndex == currentDay - 1;
     }
 
-    // Called by the existing generator minigame.
+    
     public void CompleteGeneratorQuest()
     {
         CompleteQuest(0);
     }
 
-    // Indices: Day 1 = 0, Day 2 = 1, and so on.
+    
     public void CompleteQuest(int questIndex)
     {
         if (!IsQuestActive(questIndex))
@@ -138,12 +137,17 @@ public class QuestManager : MonoBehaviour
         if (currentDay == TotalDays)
         {
             state = QuestState.Finished;
-            UpdateUI();
 
-            ShowPopup(
-                "FINAL ASSIGNMENT COMPLETE\n\n" +
-                "You survived all five days."
-            );
+            
+            CancelInvoke(nameof(HidePopup));
+
+            activeQuest.SetActive(false);
+
+            if (dayText != null)
+                dayText.gameObject.SetActive(false);
+
+            questPopupText.text = "YOU ESCAPED\n\nYou made it out of the facility.";
+            questPopup.SetActive(true);
 
             onAllQuestsCompleted?.Invoke();
             return;
@@ -158,14 +162,11 @@ public class QuestManager : MonoBehaviour
         );
     }
 
-    // Called by the bed.
+   
     public void TrySleep()
     {
         if (state == QuestState.Finished)
-        {
-            ShowPopup("All five assignments are complete.");
             return;
-        }
 
         if (state == QuestState.WaitingForRadio)
         {
@@ -224,7 +225,7 @@ public class QuestManager : MonoBehaviour
                 break;
         }
 
-        // Show the day here if no separate day label is assigned.
+        
         activeQuestText.text = dayText == null
             ? dayHeading + "\n\n" + objective
             : objective;
