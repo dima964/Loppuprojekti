@@ -65,6 +65,32 @@ public class Player_movement : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        horizontalInput = 0f;
+        verticalInput = 0f;
+        isSprinting = false;
+        jumpRequested = false;
+
+        if (rb == null)
+            return;
+
+        if (!rb.isKinematic)
+        {
+            rb.angularVelocity = Vector3.zero;
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+        }
+
+        // Physics keeps running while the minigame disables this script.
+        rb.constraints |= RigidbodyConstraints.FreezeRotationY;
+    }
+
+    private void OnEnable()
+    {
+        if (rb != null)
+            rb.constraints &= ~RigidbodyConstraints.FreezeRotationY;
+    }
+
     void Update()
     {
         // Check if the game is paused or finished
@@ -133,6 +159,10 @@ public class Player_movement : MonoBehaviour
             if (Keyboard.current.eKey.wasPressedThisFrame)
             {
                 TryInteract();
+
+                // A minigame can disable this component during this frame.
+                if (!isActiveAndEnabled)
+                    return;
             }
         }
 
