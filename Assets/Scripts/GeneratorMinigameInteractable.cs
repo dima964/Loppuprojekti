@@ -89,7 +89,7 @@ public class GeneratorMinigameInteractable : Interactable
         if (retry)
         {
             instructionsText.text =
-                "Wrong wire!\nResetting the circuit...";
+                "Wrong switch!\nResetting the circuit...";
 
             yield return new WaitForSecondsRealtime(1.2f);
         }
